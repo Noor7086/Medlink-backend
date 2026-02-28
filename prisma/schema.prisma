@@ -1,0 +1,557 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =========================
+// ENUMS
+// =========================
+enum UserRole {
+  PATIENT
+  DOCTOR
+  DRIVER
+  ADMIN
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  RESCHEDULED
+  COMPLETED
+  NO_SHOW
+}
+
+enum ConsultType {
+  CHAT
+  AUDIO
+  VIDEO
+  IN_PERSON
+}
+
+enum ConsultStatus {
+  WAITING
+  IN_PROGRESS
+  ENDED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  INITIATED
+  PAID
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+}
+
+enum SOSStatus {
+  OPEN
+  ASSIGNED
+  RESOLVED
+  CANCELLED
+}
+
+enum TripStatus {
+  REQUESTED
+  ACCEPTED
+  ARRIVED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+}
+
+// =========================
+// CORE USER
+// =========================
+model User {
+  id              Int      @id @default(autoincrement())
+  role            UserRole
+  fullName        String
+  email           String?  @unique
+  phone           String?  @unique
+  passwordHash    String?
+  isActive        Boolean  @default(true)
+  isVerified      Boolean  @default(false)
+  profilePhotoUrl String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // 1:1 profiles (optional by role)
+  patientProfile  PatientProfile?
+  doctorProfile   DoctorProfile?
+  driverProfile   DriverProfile?
+
+  // relations
+  otps            AuthOtp[]
+  addresses       UserAddress[]
+  notifications   Notification[]
+
+  // Patient relations
+  emergencyContacts   EmergencyContact[] @relation("PatientEmergencyContacts")
+  patientAppointments Appointment[]      @relation("PatientAppointments")
+  payments            Payment[]          @relation("PayerPayments")
+  prescriptionsReceived Prescription[]   @relation("PatientPrescriptions")
+  reviewsGiven        DoctorReview[]     @relation("PatientReviews")
+  sosEvents           SOSEvent[]         @relation("PatientSOSEvents")
+  tripsAsPatient      Trip[]             @relation("PatientTrips")
+  vitals              Vitals[]
+
+  // Doctor relations
+  doctorAppointments Appointment[]      @relation("DoctorAppointments")
+  doctorSpecialties  DoctorSpecialty[]
+  availability       DoctorAvailability[]
+  earnings           DoctorEarning[]
+  payouts            Payout[]
+  reviewsReceived    DoctorReview[]     @relation("DoctorReviews")
+  prescriptionsMade  Prescription[]     @relation("DoctorPrescriptions")
+
+  // Driver relations
+  sosAssigned        SOSEvent[]         @relation("AssignedDriverSOS")
+  tripsAsDriver      Trip[]             @relation("DriverTrips")
+
+  // Messaging
+  messages             ChatMessage[]
+  appointmentsCancelled Appointment[]  @relation("CancelledByUser")
+
+  @@index([role])
+}
+
+// =========================
+// OTP
+// =========================
+model AuthOtp {
+  id          Int       @id @default(autoincrement())
+  userId      Int?
+  destination String
+  codeHash    String
+  purpose     String    // LOGIN, REGISTER, RESET_PASSWORD
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+}
+
+// =========================
+// PROFILES
+// =========================
+model PatientProfile {
+  userId     Int     @id
+  gender     String?
+  dob        DateTime?
+  bloodGroup String?
+  heightCm   Decimal? @db.Decimal(6, 2)
+  weightKg   Decimal? @db.Decimal(6, 2)
+  notes      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DoctorProfile {
+  userId               Int      @id
+  licenseNo            String?
+  licenseDocumentUrl   String?
+  yearsExperience      Int?
+  consultationFee      Decimal  @default(0) @db.Decimal(12, 2)
+  bio                  String?
+  clinicName           String?
+  isApproved           Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DriverProfile {
+  userId      Int     @id
+  licenseNo   String?
+  vehicleType String?
+  vehiclePlate String?
+  isAvailable Boolean @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// =========================
+// ADDRESSES + EMERGENCY
+// =========================
+model UserAddress {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  label     String?
+  address1  String?
+  city      String?
+  lat       Decimal? @db.Decimal(10, 7)
+  lng       Decimal? @db.Decimal(10, 7)
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmergencyContact {
+  id        Int      @id @default(autoincrement())
+  patientId Int
+  fullName  String
+  phone     String
+  relation  String?
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  patient User @relation("PatientEmergencyContacts", fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+}
+
+// =========================
+// SPECIALTIES + AVAILABILITY
+// =========================
+model Specialty {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  doctors DoctorSpecialty[]
+}
+
+model DoctorSpecialty {
+  doctorId    Int
+  specialtyId Int
+
+  doctor    User      @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  specialty Specialty @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+
+  @@id([doctorId, specialtyId])
+}
+
+model DoctorAvailability {
+  id        Int      @id @default(autoincrement())
+  doctorId  Int
+  dayOfWeek Int     // 0..6
+  startTime DateTime // store as DateTime; you can normalize to time via app layer
+  endTime   DateTime
+  isActive  Boolean  @default(true)
+
+  doctor User @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, dayOfWeek])
+}
+
+// =========================
+// APPOINTMENTS + CONSULTATION + CHAT
+// =========================
+model Appointment {
+  id             Int               @id @default(autoincrement())
+  patientId      Int
+  doctorId       Int
+  consultKind    ConsultType       @default(VIDEO)
+  status         AppointmentStatus @default(PENDING)
+  scheduledStart DateTime
+  scheduledEnd   DateTime
+  reason         String?
+  feeAmount      Decimal           @default(0) @db.Decimal(12, 2)
+  currency       String            @default("PKR")
+  cancelledById  Int?
+  cancelReason   String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  patient     User   @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Restrict)
+  doctor      User   @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Restrict)
+  cancelledBy User?  @relation("CancelledByUser", fields: [cancelledById], references: [id], onDelete: SetNull)
+
+  session       ConsultationSession?
+  messages      ChatMessage[]
+  prescription Prescription?
+  vitals        Vitals?
+  payment       Payment?
+  reviews       DoctorReview[]
+  earnings      DoctorEarning[]
+
+  @@index([doctorId, scheduledStart])
+  @@index([patientId, scheduledStart])
+}
+
+model ConsultationSession {
+  id            Int           @id @default(autoincrement())
+  appointmentId Int           @unique
+  status        ConsultStatus @default(WAITING)
+  startedAt     DateTime?
+  endedAt       DateTime?
+  vendor        String?
+  roomId        String?
+  joinToken     String?
+  createdAt     DateTime      @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+model ChatMessage {
+  id            Int         @id @default(autoincrement())
+  appointmentId Int
+  senderId      Int
+  messageType   MessageType @default(TEXT)
+  body          String?
+  mediaUrl      String?
+  sentAt        DateTime    @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  sender      User        @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([appointmentId, sentAt])
+}
+
+// =========================
+// PRESCRIPTIONS + ITEMS + TESTS
+// =========================
+model Prescription {
+  id            Int    @id @default(autoincrement())
+  appointmentId Int    @unique
+  doctorId      Int
+  patientId     Int
+  diagnosis     String?
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  doctor      User        @relation("DoctorPrescriptions", fields: [doctorId], references: [id], onDelete: Restrict)
+  patient     User        @relation("PatientPrescriptions", fields: [patientId], references: [id], onDelete: Restrict)
+
+  items PrescriptionItem[]
+  tests PrescriptionTest[]
+}
+
+model PrescriptionItem {
+  id             Int     @id @default(autoincrement())
+  prescriptionId Int
+  medicineName   String
+  dosage         String?
+  frequency      String?
+  duration       String?
+  instructions   String?
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([prescriptionId])
+}
+
+model PrescriptionTest {
+  id             Int     @id @default(autoincrement())
+  prescriptionId Int
+  testName       String
+  notes          String?
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([prescriptionId])
+}
+
+// =========================
+// VITALS
+// =========================
+model Vitals {
+  id            Int     @id @default(autoincrement())
+  appointmentId Int     @unique
+  patientId     Int
+  heightCm      Decimal? @db.Decimal(6, 2)
+  weightKg      Decimal? @db.Decimal(6, 2)
+  bpSystolic    Int?
+  bpDiastolic   Int?
+  heartRate     Int?
+  temperatureC  Decimal? @db.Decimal(4, 2)
+  createdAt     DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patient     User        @relation(fields: [patientId], references: [id], onDelete: Restrict)
+}
+
+// =========================
+// PAYMENTS + EARNINGS + PAYOUTS
+// =========================
+model Payment {
+  id            Int           @id @default(autoincrement())
+  appointmentId Int           @unique
+  payerId       Int
+  amount        Decimal       @db.Decimal(12, 2)
+  currency      String        @default("PKR")
+  status        PaymentStatus @default(INITIATED)
+  provider      String?
+  providerRef   String?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  payer       User        @relation("PayerPayments", fields: [payerId], references: [id], onDelete: Restrict)
+}
+
+model DoctorEarning {
+  id            Int      @id @default(autoincrement())
+  doctorId      Int
+  appointmentId Int?
+  amount        Decimal  @db.Decimal(12, 2)
+  currency      String   @default("PKR")
+  createdAt     DateTime @default(now())
+
+  doctor      User         @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([doctorId, createdAt])
+}
+
+model Payout {
+  id          Int         @id @default(autoincrement())
+  doctorId    Int
+  amount      Decimal     @db.Decimal(12, 2)
+  currency    String      @default("PKR")
+  status      PayoutStatus @default(PENDING)
+  provider    String?
+  providerRef String?
+  createdAt   DateTime    @default(now())
+  paidAt      DateTime?
+
+  doctor User @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+
+  @@index([doctorId, status])
+}
+
+// =========================
+// REVIEWS
+// =========================
+model DoctorReview {
+  id            Int     @id @default(autoincrement())
+  doctorId      Int
+  patientId     Int
+  appointmentId Int?
+  rating        Int
+  comment       String?
+  createdAt     DateTime @default(now())
+
+  doctor      User         @relation("DoctorReviews", fields: [doctorId], references: [id], onDelete: Cascade)
+  patient     User         @relation("PatientReviews", fields: [patientId], references: [id], onDelete: Restrict)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@unique([doctorId, patientId, appointmentId])
+  @@index([doctorId])
+}
+
+// =========================
+// SOS + TRIPS + LOCATIONS
+// =========================
+model SOSEvent {
+  id               Int        @id @default(autoincrement())
+  patientId        Int
+  status           SOSStatus  @default(OPEN)
+  lat              Decimal?   @db.Decimal(10, 7)
+  lng              Decimal?   @db.Decimal(10, 7)
+  addressText      String?
+  assignedDriverId Int?
+  createdAt        DateTime   @default(now())
+  resolvedAt       DateTime?
+
+  patient        User   @relation("PatientSOSEvents", fields: [patientId], references: [id], onDelete: Restrict)
+  assignedDriver User?  @relation("AssignedDriverSOS", fields: [assignedDriverId], references: [id], onDelete: SetNull)
+
+  trips Trip[]
+
+  @@index([patientId, createdAt])
+  @@index([status])
+}
+
+model Trip {
+  id           Int        @id @default(autoincrement())
+  sosId        Int?
+  patientId    Int
+  driverId     Int?
+  status       TripStatus @default(REQUESTED)
+
+  pickupLat    Decimal?   @db.Decimal(10, 7)
+  pickupLng    Decimal?   @db.Decimal(10, 7)
+  dropoffLat   Decimal?   @db.Decimal(10, 7)
+  dropoffLng   Decimal?   @db.Decimal(10, 7)
+
+  fareAmount   Decimal    @default(0) @db.Decimal(12, 2)
+  currency     String     @default("PKR")
+
+  requestedAt  DateTime   @default(now())
+  startedAt    DateTime?
+  completedAt  DateTime?
+  cancelledAt  DateTime?
+
+  sos     SOSEvent? @relation(fields: [sosId], references: [id], onDelete: SetNull)
+  patient User     @relation("PatientTrips", fields: [patientId], references: [id], onDelete: Restrict)
+  driver  User?    @relation("DriverTrips", fields: [driverId], references: [id], onDelete: SetNull)
+
+  locations TripLocation[]
+
+  @@index([driverId, status])
+  @@index([patientId, requestedAt])
+}
+
+model TripLocation {
+  id        Int      @id @default(autoincrement())
+  tripId    Int
+  lat       Decimal  @db.Decimal(10, 7)
+  lng       Decimal  @db.Decimal(10, 7)
+  speed     Decimal? @db.Decimal(6, 2)
+  heading   Decimal? @db.Decimal(6, 2)
+  createdAt DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, createdAt])
+}
+
+// =========================
+// HEALTH HUB
+// =========================
+model HealthArticle {
+  id            Int       @id @default(autoincrement())
+  title         String
+  category      String?
+  coverImageUrl String?
+  contentHtml   String?
+  isPublished  Boolean   @default(false)
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([isPublished, publishedAt])
+}
+
+// =========================
+// NOTIFICATIONS
+// =========================
+model Notification {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  title     String
+  body      String
+  type      String?
+  data      Json?
+  isRead    Boolean @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}

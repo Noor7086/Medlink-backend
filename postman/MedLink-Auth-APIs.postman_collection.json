@@ -1,0 +1,330 @@
+{
+  "info": {
+    "name": "MedLink - Auth APIs",
+    "description": "Register, Login, Profile for all roles (PATIENT, DOCTOR, DRIVER, ADMIN)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "register_token",
+      "value": ""
+    },
+    {
+      "key": "doctor_register_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Patient Registration (3 steps)",
+      "item": [
+        {
+          "name": "Step 1 - Send OTP",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+923001234569\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/auth/patient/send-otp", "host": ["{{baseUrl}}"], "path": ["auth", "patient", "send-otp"]},
+            "description": "Patient gives phone. OTP is created. In dev, response may include 'otp' for Postman."
+          }
+        },
+        {
+          "name": "Step 2 - Verify OTP",
+          "event": [{"listen": "test", "script": {"exec": ["if (pm.response.code === 201 || pm.response.code === 200) {", "  const json = pm.response.json();", "  if (json.register_token) pm.collectionVariables.set('register_token', json.register_token);", "}"], "type": "text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+923001234569\",\n  \"otp\": \"\"\n}"
+            },
+            "url": {"raw": "{{baseUrl}}/auth/patient/verify-otp", "host": ["{{baseUrl}}"], "path": ["auth", "patient", "verify-otp"]},
+            "description": "Put OTP from Step 1 response in 'otp' field. Saves register_token for Step 3."
+          }
+        },
+        {
+          "name": "Step 3 - Register (full details)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Authorization", "value": "Bearer {{register_token}}", "type": "text"}],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "fullName", "value": "Ali Khan", "type": "text"},
+                {"key": "email", "value": "patient3@example.com", "type": "text"},
+                {"key": "phone", "value": "+923001234569", "type": "text", "description": "Must match Step 1"},
+                {"key": "password", "value": "password123", "type": "text"},
+                {"key": "gender", "value": "Male", "type": "text"},
+                {"key": "dob", "value": "1990-05-15", "type": "text"},
+                {"key": "weight", "value": "70", "type": "text"},
+                {"key": "bloodGroup", "value": "B+", "type": "text"},
+                {"key": "emergencyFullName", "value": "Sara Khan", "type": "text"},
+                {"key": "emergencyContactNumber", "value": "+923009998877", "type": "text"},
+                {"key": "profilePic", "type": "file", "description": "Optional"}
+              ]
+            },
+            "url": {"raw": "{{baseUrl}}/auth/patient/register", "host": ["{{baseUrl}}"], "path": ["auth", "patient", "register"]},
+            "description": "After OTP verified. Authorization: Bearer register_token. Phone must match Step 1."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctor Registration (3 steps)",
+      "item": [
+        {
+          "name": "Step 1 - Send OTP",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"phone\": \"+923007770001\"\n}"},
+            "url": {"raw": "{{baseUrl}}/auth/doctor/send-otp", "host": ["{{baseUrl}}"], "path": ["auth", "doctor", "send-otp"]},
+            "description": "Doctor gives phone. OTP created; in dev response includes 'otp'."
+          }
+        },
+        {
+          "name": "Step 2 - Verify OTP",
+          "event": [{"listen": "test", "script": {"exec": ["if (pm.response.code === 201 || pm.response.code === 200) {", "  const json = pm.response.json();", "  if (json.register_token) pm.collectionVariables.set('doctor_register_token', json.register_token);", "}"], "type": "text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"phone\": \"+923007770001\",\n  \"otp\": \"\"\n}"},
+            "url": {"raw": "{{baseUrl}}/auth/doctor/verify-otp", "host": ["{{baseUrl}}"], "path": ["auth", "doctor", "verify-otp"]},
+            "description": "Put OTP from Step 1 in 'otp'. Saves doctor_register_token for Step 3."
+          }
+        },
+        {
+          "name": "Step 3 - Register (full details)",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Authorization", "value": "Bearer {{doctor_register_token}}", "type": "text"}],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {"key": "fullName", "value": "Dr. Sara Ahmed", "type": "text"},
+                {"key": "email", "value": "doctor2@example.com", "type": "text"},
+                {"key": "password", "value": "password123", "type": "text"},
+                {"key": "phone", "value": "+923007770001", "type": "text", "description": "Must match Step 1"},
+                {"key": "bio", "value": "MBBS, FCPS. 10+ years experience.", "type": "text"},
+                {"key": "specialization", "value": "Cardiology, General Medicine", "type": "text", "description": "Comma-separated"},
+                {"key": "experienceInYears", "value": "10", "type": "text"},
+                {"key": "clinicName", "value": "City Medical Center", "type": "text"},
+                {"key": "clinicAddress", "value": "123 Main St, Lahore", "type": "text"},
+                {"key": "perSessionRate", "value": "2500", "type": "text"},
+                {"key": "availability", "value": "[{\"dayOfWeek\":1,\"startTime\":\"09:00\",\"endTime\":\"17:00\"},{\"dayOfWeek\":2,\"startTime\":\"09:00\",\"endTime\":\"17:00\"}]", "type": "text", "description": "JSON: dayOfWeek 0=Sun..6=Sat"},
+                {"key": "profilePic", "type": "file", "description": "Doctor profile image"},
+                {"key": "medicalLicenseDocument", "type": "file", "description": "License doc (image or PDF)"}
+              ]
+            },
+            "url": {"raw": "{{baseUrl}}/auth/doctor/register", "host": ["{{baseUrl}}"], "path": ["auth", "doctor", "register"]},
+            "description": "Full name, email, password, bio, specialization, experience, clinic, per session rate, availability (weekly), working hours, profile pic, license document."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Register",
+      "item": [
+        {
+          "name": "Register - PATIENT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"PATIENT\",\n  \"fullName\": \"Ali Khan\",\n  \"email\": \"patient@example.com\",\n  \"phone\": \"+923001234567\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new PATIENT. At least one of email or phone required. Password min 6 chars."
+          }
+        },
+        {
+          "name": "Register - DOCTOR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"DOCTOR\",\n  \"fullName\": \"Dr. Sara Ahmed\",\n  \"email\": \"doctor@example.com\",\n  \"phone\": \"+923009876543\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new DOCTOR."
+          }
+        },
+        {
+          "name": "Register - DRIVER",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"DRIVER\",\n  \"fullName\": \"Hassan Raza\",\n  \"email\": \"driver@example.com\",\n  \"phone\": \"+923005551234\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new DRIVER."
+          }
+        },
+        {
+          "name": "Register - ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"ADMIN\",\n  \"fullName\": \"Admin User\",\n  \"email\": \"admin@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            },
+            "description": "Register a new ADMIN. Phone optional."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login",
+      "item": [
+        {
+          "name": "Login - with Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.access_token) {",
+                  "        pm.collectionVariables.set('access_token', json.access_token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Login with email + password. Saves access_token to collection variable for Profile request."
+          }
+        },
+        {
+          "name": "Login - with Phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    if (json.access_token) {",
+                  "        pm.collectionVariables.set('access_token', json.access_token);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+923001234567\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Login with phone + password. Saves access_token to collection variable."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access_token}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/profile",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "profile"]
+        },
+        "description": "Get current user profile. Run Login first to set access_token, or paste token in collection variable."
+      }
+    }
+  ]
+}

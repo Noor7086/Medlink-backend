@@ -1,0 +1,80 @@
+{
+  "info": {
+    "name": "MedLink - All APIs",
+    "description": "Complete API collection: Auth, Patient, Doctor, Chat",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:3000"},
+    {"key": "access_token", "value": ""},
+    {"key": "register_token", "value": ""},
+    {"key": "doctor_register_token", "value": ""},
+    {"key": "appointmentId", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Patient Registration (3 steps)",
+          "item": [
+            {"name": "Step 1 - Send OTP", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"phone\": \"+923001234569\"\n}"}, "url": {"raw": "{{baseUrl}}/auth/patient/send-otp", "host": ["{{baseUrl}}"], "path": ["auth", "patient", "send-otp"]}}},
+            {"name": "Step 2 - Verify OTP", "event": [{"listen": "test", "script": {"exec": ["if (pm.response.code === 200 || pm.response.code === 201) {", "  const j = pm.response.json();", "  if (j.register_token) pm.collectionVariables.set('register_token', j.register_token);", "}"], "type": "text/javascript"}}], "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"phone\": \"+923001234569\",\n  \"otp\": \"\"\n}"}, "url": {"raw": "{{baseUrl}}/auth/patient/verify-otp", "host": ["{{baseUrl}}"], "path": ["auth", "patient", "verify-otp"]}}},
+            {"name": "Step 3 - Register", "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{register_token}}", "type": "text"}], "body": {"mode": "formdata", "formdata": [{"key": "fullName", "value": "Ali Khan", "type": "text"}, {"key": "email", "value": "patient@example.com", "type": "text"}, {"key": "phone", "value": "+923001234569", "type": "text"}, {"key": "password", "value": "password123", "type": "text"}, {"key": "gender", "value": "Male", "type": "text"}, {"key": "dob", "value": "1990-05-15", "type": "text"}, {"key": "weight", "value": "70", "type": "text"}, {"key": "bloodGroup", "value": "B+", "type": "text"}, {"key": "emergencyFullName", "value": "Sara Khan", "type": "text"}, {"key": "emergencyContactNumber", "value": "+923009998877", "type": "text"}, {"key": "profilePic", "type": "file"}]}, "url": {"raw": "{{baseUrl}}/auth/patient/register", "host": ["{{baseUrl}}"], "path": ["auth", "patient", "register"]}}}
+          ]
+        },
+        {
+          "name": "Doctor Registration (3 steps)",
+          "item": [
+            {"name": "Step 1 - Send OTP", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"phone\": \"+923007770001\"\n}"}, "url": {"raw": "{{baseUrl}}/auth/doctor/send-otp", "host": ["{{baseUrl}}"], "path": ["auth", "doctor", "send-otp"]}}},
+            {"name": "Step 2 - Verify OTP", "event": [{"listen": "test", "script": {"exec": ["if (pm.response.code === 200 || pm.response.code === 201) {", "  const j = pm.response.json();", "  if (j.register_token) pm.collectionVariables.set('doctor_register_token', j.register_token);", "}"], "type": "text/javascript"}}], "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"phone\": \"+923007770001\",\n  \"otp\": \"\"\n}"}, "url": {"raw": "{{baseUrl}}/auth/doctor/verify-otp", "host": ["{{baseUrl}}"], "path": ["auth", "doctor", "verify-otp"]}}},
+            {"name": "Step 3 - Register", "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{doctor_register_token}}", "type": "text"}], "body": {"mode": "formdata", "formdata": [{"key": "fullName", "value": "Dr. Sara Ahmed", "type": "text"}, {"key": "email", "value": "doctor@example.com", "type": "text"}, {"key": "password", "value": "password123", "type": "text"}, {"key": "phone", "value": "+923007770001", "type": "text"}, {"key": "bio", "value": "MBBS, FCPS.", "type": "text"}, {"key": "specialization", "value": "Cardiology", "type": "text"}, {"key": "experienceInYears", "value": "10", "type": "text"}, {"key": "clinicName", "value": "City Medical", "type": "text"}, {"key": "clinicAddress", "value": "123 Main St", "type": "text"}, {"key": "perSessionRate", "value": "2500", "type": "text"}, {"key": "availability", "value": "[{\"dayOfWeek\":1,\"startTime\":\"09:00\",\"endTime\":\"17:00\"}]", "type": "text"}, {"key": "profilePic", "type": "file"}, {"key": "medicalLicenseDocument", "type": "file"}]}, "url": {"raw": "{{baseUrl}}/auth/doctor/register", "host": ["{{baseUrl}}"], "path": ["auth", "doctor", "register"]}}}
+          ]
+        },
+        {"name": "Register (simple)", "item": [
+          {"name": "Register PATIENT", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"role\": \"PATIENT\",\n  \"fullName\": \"Ali Khan\",\n  \"email\": \"patient@example.com\",\n  \"phone\": \"+923001234567\",\n  \"password\": \"password123\"\n}"}, "url": {"raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"]}}},
+          {"name": "Register DOCTOR", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"role\": \"DOCTOR\",\n  \"fullName\": \"Dr. Sara\",\n  \"email\": \"doctor@example.com\",\n  \"phone\": \"+923009876543\",\n  \"password\": \"password123\"\n}"}, "url": {"raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"]}}}
+        ]},
+        {"name": "Login", "item": [
+          {"name": "Login Email", "event": [{"listen": "test", "script": {"exec": ["if (pm.response.code === 200 || pm.response.code === 201) {", "  const j = pm.response.json();", "  if (j.access_token) pm.collectionVariables.set('access_token', j.access_token);", "}"], "type": "text/javascript"}}], "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"email\": \"patient@example.com\",\n  \"password\": \"password123\"\n}"}, "url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"]}}},
+          {"name": "Login Phone", "event": [{"listen": "test", "script": {"exec": ["if (pm.response.code === 200 || pm.response.code === 201) {", "  const j = pm.response.json();", "  if (j.access_token) pm.collectionVariables.set('access_token', j.access_token);", "}"], "type": "text/javascript"}}], "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"phone\": \"+923001234567\",\n  \"password\": \"password123\"\n}"}, "url": {"raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"]}}}
+        ]},
+        {"name": "Get Profile", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/auth/profile", "host": ["{{baseUrl}}"], "path": ["auth", "profile"]}}}
+      ]
+    },
+    {
+      "name": "Patient",
+      "item": [
+        {"name": "Get Profile", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/patient/profile", "host": ["{{baseUrl}}"], "path": ["patient", "profile"]}}},
+        {"name": "Update Profile", "request": {"method": "PATCH", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "body": {"mode": "formdata", "formdata": [{"key": "fullName", "value": "Ali Khan", "type": "text"}, {"key": "email", "value": "patient@example.com", "type": "text"}, {"key": "phone", "value": "+923001234567", "type": "text"}, {"key": "dateOfBirth", "value": "1990-05-15", "type": "text"}, {"key": "gender", "value": "Male", "type": "text"}, {"key": "bloodGroup", "value": "B+", "type": "text"}, {"key": "address", "value": "123 Main St", "type": "text"}, {"key": "profilePic", "type": "file"}]}, "url": {"raw": "{{baseUrl}}/patient/profile", "host": ["{{baseUrl}}"], "path": ["patient", "profile"]}}},
+        {"name": "Get Doctor Categories", "request": {"method": "GET", "url": {"raw": "{{baseUrl}}/patient/doctors/categories", "host": ["{{baseUrl}}"], "path": ["patient", "doctors", "categories"]}}},
+        {"name": "Get Available Doctors", "request": {"method": "GET", "url": {"raw": "{{baseUrl}}/patient/doctors/available?specialtyId=", "host": ["{{baseUrl}}"], "path": ["patient", "doctors", "available"], "query": [{"key": "specialtyId", "value": ""}]}}},
+        {"name": "Get Health Articles", "request": {"method": "GET", "url": {"raw": "{{baseUrl}}/patient/health-articles", "host": ["{{baseUrl}}"], "path": ["patient", "health-articles"]}}},
+        {"name": "Book Appointment", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "body": {"mode": "raw", "raw": "{\n  \"doctorId\": \"\",\n  \"date\": \"2025-03-20\",\n  \"startTime\": \"09:00\",\n  \"endTime\": \"10:00\",\n  \"description\": \"Checkup\"\n}"}, "url": {"raw": "{{baseUrl}}/patient/appointments", "host": ["{{baseUrl}}"], "path": ["patient", "appointments"]}}},
+        {"name": "Get Upcoming Appointments", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/patient/appointments/upcoming", "host": ["{{baseUrl}}"], "path": ["patient", "appointments", "upcoming"]}}},
+        {"name": "Get Past Appointments", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/patient/appointments/past", "host": ["{{baseUrl}}"], "path": ["patient", "appointments", "past"]}}},
+        {"name": "Get Cancelled Appointments", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/patient/appointments/cancelled", "host": ["{{baseUrl}}"], "path": ["patient", "appointments", "cancelled"]}}},
+        {"name": "Cancel Appointment", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "body": {"mode": "raw", "raw": "{\n  \"cancelReason\": \"Rescheduling\"\n}"}, "url": {"raw": "{{baseUrl}}/patient/appointments/:id/cancel", "host": ["{{baseUrl}}"], "path": ["patient", "appointments", ":id", "cancel"], "variable": [{"key": "id", "value": ""}]}}}
+      ]
+    },
+    {
+      "name": "Doctor",
+      "item": [
+        {"name": "Get Earnings By Month", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/doctor/earnings/by-month?year=2025&month=3", "host": ["{{baseUrl}}"], "path": ["doctor", "earnings", "by-month"], "query": [{"key": "year", "value": "2025"}, {"key": "month", "value": "3"}]}}},
+        {"name": "Get Upcoming Appointments", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/doctor/appointments/upcoming", "host": ["{{baseUrl}}"], "path": ["doctor", "appointments", "upcoming"]}}},
+        {"name": "Get Past Appointments", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/doctor/appointments/past", "host": ["{{baseUrl}}"], "path": ["doctor", "appointments", "past"]}}},
+        {"name": "Get Cancelled Appointments", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/doctor/appointments/cancelled", "host": ["{{baseUrl}}"], "path": ["doctor", "appointments", "cancelled"]}}},
+        {"name": "Get My Patients", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/doctor/patients", "host": ["{{baseUrl}}"], "path": ["doctor", "patients"]}}},
+        {"name": "Get Total Balance", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/doctor/balance", "host": ["{{baseUrl}}"], "path": ["doctor", "balance"]}}}
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {"name": "Get Messages", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "url": {"raw": "{{baseUrl}}/chat/appointments/{{appointmentId}}/messages?limit=50", "host": ["{{baseUrl}}"], "path": ["chat", "appointments", "{{appointmentId}}", "messages"], "query": [{"key": "limit", "value": "50"}, {"key": "before", "value": ""}]}}},
+        {"name": "Send Message (Text)", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "body": {"mode": "raw", "raw": "{\n  \"messageType\": \"TEXT\",\n  \"body\": \"Hello doctor\"\n}"}, "url": {"raw": "{{baseUrl}}/chat/appointments/{{appointmentId}}/messages", "host": ["{{baseUrl}}"], "path": ["chat", "appointments", "{{appointmentId}}", "messages"]}}},
+        {"name": "Send Message (Image/File)", "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{access_token}}", "type": "text"}], "body": {"mode": "formdata", "formdata": [{"key": "messageType", "value": "IMAGE", "type": "text"}, {"key": "body", "value": "Caption optional", "type": "text"}, {"key": "file", "type": "file"}]}, "url": {"raw": "{{baseUrl}}/chat/appointments/{{appointmentId}}/messages", "host": ["{{baseUrl}}"], "path": ["chat", "appointments", "{{appointmentId}}", "messages"]}}}
+      ]
+    }
+  ]
+}
